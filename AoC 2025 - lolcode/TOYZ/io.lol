@@ -16,6 +16,8 @@ CAN HAS STRING?
 	BTW Open file
 	VISIBLE "Attempting to read file..."
 	I HAS A readFile ITZ I IZ STDIO'Z OPEN YR "TREATZ/8" AN YR "r" MKAY
+	
+	BTW Check if successfully opened
 	I IZ STDIO'Z DIAF YR readFile MKAY
 	O RLY?
 		YA RLY, VISIBLE "Failed to open file for reading"

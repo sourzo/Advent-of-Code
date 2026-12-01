@@ -12,8 +12,9 @@ TLDR
 
 BTW Setup ----------------------------------------------------------------
 I HAS A inputName ITZ "NOMNOMZ/8"
-I HAS A calculateDistanceLookup ITZ WIN    BTW Switch between calculating or reading cached values
-I HAS A sortDistanceLookup ITZ WIN 		BTW Switch between sorting or reading cached values
+I HAS A calculateDistanceLookup ITZ FAIL    BTW Switch between calculating or reading cached values
+I HAS A sortDistanceLookup ITZ FAIL 		BTW Switch between sorting or reading cached values
+I HAS A bigNumber ITZ 9999999999999
 
 I HAS A target ITZ A NUMBR
 I HAS A FILENAME ITZ A YARN
@@ -40,18 +41,23 @@ I HAS A sortedFilename ITZ SMOOSH FILENAME AN "_sorted" MKAY
 
 BTW Open file ------------------------------------------------------------
 BTW Need this for the KOORDINATEZ object as well as populating the distanceLookup
-VISIBLE "Attempting to read file..."
-I HAS A readFile ITZ I IZ STDIO'Z OPEN YR inputName AN YR "r" MKAY
-I IZ STDIO'Z DIAF YR readFile MKAY
-O RLY?
-	YA RLY, VISIBLE "Failed to open file for reading"
-	NO WAI, VISIBLE "Successfully opened the file for reading"
-OIC
+HOW IZ I READ_FILE YR filename
+	VISIBLE "Attempting to read file..."
+	I HAS A readFile ITZ I IZ STDIO'Z OPEN YR filename AN YR "r" MKAY
+	I IZ STDIO'Z DIAF YR readFile MKAY
+	O RLY?
+		YA RLY, VISIBLE "Failed to open file for reading"
+		NO WAI, VISIBLE "Successfully opened the file for reading"
+	OIC
 
-BTW Assign the whole contents of the file to a YARN
-I HAS A contents ITZ I IZ STDIO'Z LUK YR readFile AN YR 99999 MKAY
-VISIBLE "File size (chars):: " AN I IZ STRING'Z LEN YR contents MKAY
-I IZ STDIO'Z CLOSE YR readFile MKAY
+	BTW Assign the whole contents of the file to a YARN
+	I HAS A yarn ITZ I IZ STDIO'Z LUK YR readFile AN YR 9999999999 MKAY
+	I IZ STDIO'Z CLOSE YR readFile MKAY
+	VISIBLE "File size (chars):: " AN I IZ STRING'Z LEN YR yarn MKAY
+	FOUND YR yarn
+IF U SAY SO
+
+I HAS A contents ITZ I IZ READ_FILE YR inputName MKAY
 
 BTW Parsing inputs ------------------------------------------------------------
 
@@ -85,7 +91,8 @@ HOW IZ I isNumbr YR yarn
 	FOUND YR WIN
 IF U SAY SO
 
-HOW IZ I READIN YR yarn AN YR delimiter
+HOW IZ I READIN YR yarn AN YR delimiter AN YR limit
+	BTW VISIBLE "delimiter:: " AN delimiter
 	BTW Separate a YARN into a numerically indexed BUKKIT of YARNs using a delimiter
 	I HAS A yarnSize ITZ I IZ STRING'Z LEN YR yarn MKAY
 	DIFFRINT delimiter AN I IZ STRING'Z AT YR yarn AN YR DIFF OF yarnSize AN 1 MKAY
@@ -97,7 +104,9 @@ HOW IZ I READIN YR yarn AN YR delimiter
 	I HAS A output ITZ A BUKKIT
 	output HAS A LEN ITZ 0
 	I HAS A buffer ITZ ""
-	IM IN YR readLoop UPPIN YR idx TIL BOTH SAEM idx AN yarnSize
+	I HAS A count ITZ 0
+	IM IN YR readLoop UPPIN YR idx TIL BOTH SAEM idx AN SMALLR OF yarnSize AN limit
+	BTW VISIBLE "readloop idx:: " AN idx
 		I HAS A char ITZ I IZ STRING'Z AT YR yarn AN YR idx MKAY
 		BOTH SAEM char AN delimiter, O RLY?
 			YA RLY
@@ -108,6 +117,7 @@ HOW IZ I READIN YR yarn AN YR delimiter
 				output HAS A SRS output'Z LEN ITZ buffer
 				buffer R ""
 				output'Z LEN R SUM OF output'Z LEN AN 1
+				count R SUM OF count AN 1
 			NO WAI
 				buffer R SMOOSH buffer AN char MKAY
 		OIC
@@ -115,15 +125,16 @@ HOW IZ I READIN YR yarn AN YR delimiter
 	FOUND YR output
 IF U SAY SO
 
-HOW IZ I READIN_CSV YR yarn
+HOW IZ I READIN_CSV YR yarn AN YR limit
 	BTW Creates a BUKKIT of BUKKITz, everything's indexed numerically from 0
-	I HAS A array ITZ I IZ READIN YR yarn AN YR ":)" MKAY
+	I HAS A array ITZ I IZ READIN YR yarn AN YR ":)" AN YR limit MKAY
 	I HAS A csvOutput ITZ A BUKKIT
 	csvOutput HAS A LEN ITZ array'Z LEN
 	csvOutput HAS A SIZE ITZ array'Z LEN
 	IM IN YR arrayLoop UPPIN YR arrayIdx TIL BOTH SAEM arrayIdx AN array'Z LEN
+		BTW VISIBLE ",:: " AN arrayIdx 
 		I HAS A arrayYarn ITZ array'Z SRS arrayIdx
-		I HAS A newBukkit ITZ I IZ READIN YR arrayYarn AN YR "," MKAY
+		I HAS A newBukkit ITZ I IZ READIN YR arrayYarn AN YR "," AN YR bigNumber MKAY
 		csvOutput HAS A SRS arrayIdx ITZ newBukkit
 	IM OUTTA YR arrayLoop
 	FOUND YR csvOutput
@@ -143,8 +154,9 @@ OBTW
 		coords0'Z 2 = z
 
 TLDR
-I HAS A KOORDINATEZ ITZ I IZ READIN_CSV YR contents MKAY
-
+VISIBLE "Storing KOORDINATEZ"
+I HAS A KOORDINATEZ ITZ I IZ READIN_CSV YR contents AN YR bigNumber MKAY
+VISIBLE "... finished storing"
 BTW Add things for circuits
 KOORDINATEZ HAS A CIRCUIT_MAX ITZ 0
 
@@ -152,6 +164,17 @@ VISIBLE "... finished parsing."
 
 BTW Calculating the distance between each pair of junction boxes - this takes several hours ---------------------------------------------------------------------
 VISIBLE "Computing..."
+
+BTW Add circuit as a value to KOORDINATEZ
+IM IN YR circuitzLoop UPPIN YR idx TIL BOTH SAEM idx AN KOORDINATEZ'Z LEN
+	I HAS A koords ITZ KOORDINATEZ'Z SRS idx
+	koords HAS A circuit ITZ 0
+IM OUTTA YR circuitzLoop
+
+HOW IZ I GET_CIRCUIT YR idx
+	I HAS A coords ITZ KOORDINATEZ'Z SRS idx
+	FOUND YR coords'Z circuit
+IF U SAY SO
 
 HOW IZ I MEASURIN YR coordinates1 AN YR coordinates2
 	BTW Produces a distance between two sets of coordinates (which are BUKKITs).
@@ -167,11 +190,6 @@ HOW IZ I MEASURIN YR coordinates1 AN YR coordinates2
 	FOUND YR SUM OF SUM OF x_dist_squared AN y_dist_squared AN z_dist_squared
 IF U SAY SO
 
-BTW Add circuit as a value to KOORDINATEZ
-IM IN YR circuitzLoop UPPIN YR idx TIL BOTH SAEM idx AN KOORDINATEZ'Z LEN
-	I HAS A koords ITZ KOORDINATEZ'Z SRS idx
-	koords HAS A circuit ITZ 0
-IM OUTTA YR circuitzLoop
 
 O HAI IM distanceLookup
 	I HAS A SIZE ITZ 0
@@ -179,118 +197,83 @@ O HAI IM distanceLookup
 	Elements will look sort of like this:
 	idx: (coords1_idx, coords2_idx, distance)
 	TLDR
-
-	HOW IZ I KOMBININ YR circuit1 AN YR circuit2
-		BTW Every box which is in circuit1 will be assigned to circuit2
-		IM IN YR circuitLoop UPPIN YR idx TIL BOTH SAEM idx AN KOORDINATEZ'Z SIZE
-			I HAS A coords ITZ KOORDINATEZ'Z SRS idx
-			BOTH SAEM coords'Z circuit AN circuit1, O RLY?
-				YA RLY
-					coords'Z circuit R circuit2
-			OIC
-		IM OUTTA YR circuitLoop
-	IF U SAY SO
-
-	HOW IZ I KONNECTIN YR idx
-		BTW "connects" two junction boxes 
-		I HAS A NTUPLE ITZ ME'Z SRS idx
-		
-		I HAS A COORDS1 ITZ NTUPLE'Z coords1			BTW index of coordinates
-		I HAS A koords1 ITZ KOORDINATEZ'Z SRS COORDS1   BTW bukkit containing (x,y,z) as (0,1,2) and circuit
-		I HAS A COORDS1_CIRCUIT ITZ koords1'Z circuit	BTW circuit
-
-		I HAS A COORDS2 ITZ NTUPLE'Z coords2			BTW index of coordinates
-		I HAS A koords2 ITZ KOORDINATEZ'Z SRS COORDS2   BTW bukkit containing (x,y,z) as (0,1,2) and circuit
-		I HAS A COORDS2_CIRCUIT ITZ koords2'Z circuit	BTW circuit
-		BOTH OF BOTH SAEM 0 AN COORDS1_CIRCUIT AN BOTH SAEM 0 AN COORDS2_CIRCUIT, O RLY?
-			YA RLY
-				BTW Case 1: Both in no circuits (ID=0). Create a new circuit and add them.
-				KOORDINATEZ'Z CIRCUIT_MAX R SUM OF KOORDINATEZ'Z CIRCUIT_MAX AN 1
-				koords1'Z circuit R KOORDINATEZ'Z CIRCUIT_MAX
-				koords2'Z circuit R KOORDINATEZ'Z CIRCUIT_MAX
-				FOUND YR WIN
-			MEBBE BOTH SAEM 0 AN COORDS1_CIRCUIT
-				BTW Case 2a: One is in a circuit and the other isn't. Add the other to the circuit.
-				koords1'Z circuit R COORDS2_CIRCUIT
-				FOUND YR WIN
-			MEBBE BOTH SAEM 0 AN COORDS2_CIRCUIT
-				BTW Case 2b: One is in a circuit and the other isn't. Add the other to the circuit.
-				koords2'Z circuit R COORDS1_CIRCUIT
-				FOUND YR WIN
-			NO WAI
-				BTW Case 3: Both in different circuits. Combine the two circuits.
-				ME IZ KOMBININ YR COORDS1_CIRCUIT AN YR COORDS2_CIRCUIT MKAY
-				FOUND YR WIN
-		OIC
-		FOUND YR FAIL
-	IF U SAY SO
-
-	HOW IZ I COMPARE_CIRCUITZ YR idx
-	BTW Returns a tuple of the circuits that the two junction boxes are connected to
-		I HAS A NTUPLE ITZ ME'Z SRS idx
-
-		I HAS A koords1_idx ITZ NTUPLE'Z coords1
-		I HAS A koords1 ITZ KOORDINATEZ'Z SRS koords1_idx
-		I HAS A koords2_idx ITZ NTUPLE'Z coords2
-		I HAS A koords2 ITZ KOORDINATEZ'Z SRS koords2_idx
-
-		I HAS A TWOPLE ITZ A BUKKIT
-		TWOPLE HAS A SRS 0 ITZ koords1'Z circuit
-		TWOPLE HAS A SRS 1 ITZ koords2'Z circuit
-
-		FOUND YR TWOPLE
-	IF U SAY SO
-
-	HOW IZ I SAEM_CIRCUITZ YR idx
-		BTW returns WIN if the junction boxes are already in the same circuit
-		I HAS A TUPLE ITZ ME IZ COMPARE_CIRCUITZ YR idx MKAY
-		BOTH SAEM 0 AN SMALLR OF TUPLE'Z SRS 0 AN TUPLE'Z SRS 1, O RLY?
-			BTW One of these isn't in a circuit
-			YA RLY, FOUND YR FAIL
-		OIC
-		FOUND YR BOTH SAEM TUPLE'Z SRS 0 AN TUPLE'Z SRS 1
-	IF U SAY SO
-
 KTHX
 
-HOW IZ I READ_DISTANCE_CSV YR filename
-	OBTW 
-	Reads cached values for distanceLookup from the csv file. Populates distanceLookup with these values.
-	TLDR
-
-	BTW Open file
-	VISIBLE "Attempting to read file..."
-	I HAS A newReadFile ITZ I IZ STDIO'Z OPEN YR filename AN YR "r" MKAY
-	I IZ STDIO'Z DIAF YR newReadFile MKAY
-	O RLY?
-		YA RLY, VISIBLE "Failed to open file for reading"
-		NO WAI, VISIBLE "Successfully opened the file for reading"
-	OIC
-
-	BTW Assign the whole contents of the file to a YARN
-	I HAS A lookupCsvYarn ITZ I IZ STDIO'Z LUK YR newReadFile AN YR 99999999999 MKAY
-	I IZ STDIO'Z CLOSE YR newReadFile MKAY
-
-	BTW Get the number of chars in the file for later parsing
-	I HAS A endLoop ITZ I IZ STRING'Z LEN YR lookupCsvYarn MKAY 
-	VISIBLE "File size (chars):: " AN endLoop
-
-	BTW Turn back into a distanceLookup
-	I HAS A table ITZ I IZ READIN_CSV YR lookupCsvYarn MKAY
-	IM IN YR itemLoop UPPIN YR itemIdx TIL BOTH SAEM itemIdx AN table'Z SIZE
-		BOTH SAEM 0 AN MOD OF itemIdx AN 1, O RLY?
-			YA RLY, VISIBLE "populating distance lookup - " itemIdx
+HOW IZ I KOMBININ YR circuit1 AN YR circuit2
+	BTW Every box which is in circuit1 will be assigned to circuit2
+	IM IN YR circuitLoop UPPIN YR idx TIL BOTH SAEM idx AN KOORDINATEZ'Z SIZE
+		I HAS A coords ITZ KOORDINATEZ'Z SRS idx
+		BOTH SAEM coords'Z circuit AN circuit1, O RLY?
+			YA RLY
+				coords'Z circuit R circuit2
 		OIC
-		I HAS A item ITZ table'Z SRS itemIdx
-		I HAS A distanceNTuple ITZ A BUKKIT
-		distanceNTuple HAS A coords1 ITZ item'Z SRS 0
-		distanceNTuple HAS A coords2 ITZ item'Z SRS 1
-		distanceNTuple HAS A distance ITZ item'Z SRS 2
-		BTW Add to DistanceLookup
-		distanceLookup HAS A SRS distanceLookup'Z SIZE ITZ distanceNTuple
-		distanceLookup'Z SIZE R SUM OF distanceLookup'Z SIZE AN 1
-	IM OUTTA YR itemLoop
+	IM OUTTA YR circuitLoop
 IF U SAY SO
+
+HOW IZ I KONNECTIN YR idx AN YR lookup
+	BTW "connects" two junction boxes 
+	I HAS A NTUPLE ITZ lookup'Z SRS idx
+	
+	I HAS A COORDS1 ITZ NTUPLE'Z SRS 0				BTW index of coordinates
+	I HAS A koords1 ITZ KOORDINATEZ'Z SRS COORDS1   BTW bukkit containing (x,y,z) as (0,1,2) and circuit
+	I HAS A COORDS1_CIRCUIT ITZ koords1'Z circuit	BTW circuit
+
+	I HAS A COORDS2 ITZ NTUPLE'Z SRS 1				BTW index of coordinates
+	I HAS A koords2 ITZ KOORDINATEZ'Z SRS COORDS2   BTW bukkit containing (x,y,z) as (0,1,2) and circuit
+	I HAS A COORDS2_CIRCUIT ITZ koords2'Z circuit	BTW circuit
+	BOTH OF BOTH SAEM 0 AN COORDS1_CIRCUIT AN BOTH SAEM 0 AN COORDS2_CIRCUIT, O RLY?
+		YA RLY
+			BTW Case 1: Both in no circuits (ID=0). Create a new circuit and add them.
+			KOORDINATEZ'Z CIRCUIT_MAX R SUM OF KOORDINATEZ'Z CIRCUIT_MAX AN 1
+			koords1'Z circuit R KOORDINATEZ'Z CIRCUIT_MAX
+			koords2'Z circuit R KOORDINATEZ'Z CIRCUIT_MAX
+			BTW VISIBLE "New circuit #" AN KOORDINATEZ'Z CIRCUIT_MAX
+			FOUND YR WIN
+		MEBBE BOTH SAEM 0 AN COORDS1_CIRCUIT
+			BTW Case 2a: One is in a circuit and the other isn't. Add the other to the circuit.
+			koords1'Z circuit R COORDS2_CIRCUIT
+			BTW VISIBLE "Puttin " AN COORDS1 AN " into circuit " COORDS2_CIRCUIT
+			FOUND YR WIN
+		MEBBE BOTH SAEM 0 AN COORDS2_CIRCUIT
+			BTW Case 2b: One is in a circuit and the other isn't. Add the other to the circuit.
+			koords2'Z circuit R COORDS1_CIRCUIT
+			BTW VISIBLE "Puttin " AN COORDS2 AN " into circuit " COORDS1_CIRCUIT
+			FOUND YR WIN
+		NO WAI
+			BTW Case 3: Both in different circuits. Combine the two circuits.
+			I IZ KOMBININ YR COORDS1_CIRCUIT AN YR COORDS2_CIRCUIT MKAY
+			BTW VISIBLE "Smooshin circuit " AN COORDS1_CIRCUIT AN " an circuit " AN COORDS2_CIRCUIT AN " into circuit " AN COORDS2_CIRCUIT
+			FOUND YR WIN
+	OIC
+	FOUND YR FAIL
+IF U SAY SO
+
+HOW IZ I COMPARE_CIRCUITZ YR idx AN YR lookup
+BTW Returns a tuple of the circuits that the two junction boxes are connected to
+	I HAS A NTUPLE ITZ lookup'Z SRS idx
+
+	I HAS A koords1_idx ITZ NTUPLE'Z SRS 0
+	I HAS A koords1 ITZ KOORDINATEZ'Z SRS koords1_idx
+	I HAS A koords2_idx ITZ NTUPLE'Z SRS 1
+	I HAS A koords2 ITZ KOORDINATEZ'Z SRS koords2_idx
+
+	I HAS A TWOPLE ITZ A BUKKIT
+	TWOPLE HAS A SRS 0 ITZ koords1'Z circuit
+	TWOPLE HAS A SRS 1 ITZ koords2'Z circuit
+
+	FOUND YR TWOPLE
+IF U SAY SO
+
+HOW IZ I SAEM_CIRCUITZ YR idx AN YR lookup
+	BTW returns WIN if the junction boxes are already in the same circuit
+	I HAS A TUPLE ITZ I IZ COMPARE_CIRCUITZ YR idx AN YR distanceLookup MKAY
+	BOTH SAEM 0 AN SMALLR OF TUPLE'Z SRS 0 AN TUPLE'Z SRS 1, O RLY?
+		BTW One of these isn't in a circuit
+		YA RLY, FOUND YR FAIL
+	OIC
+	FOUND YR BOTH SAEM TUPLE'Z SRS 0 AN TUPLE'Z SRS 1
+IF U SAY SO
+
 
 OBTW
 Step 1: Populate distance lookup
@@ -313,28 +296,30 @@ BOTH OF calculateDistanceLookup AN sortDistanceLookup, O RLY?
 
 		BTW Now do half a million distance calculations
 		IM IN YR coordsLoop1 UPPIN YR idx1 TIL BOTH SAEM idx1 AN KOORDINATEZ'Z LEN
+		OBTW
 			BOTH SAEM 100 AN BIGGR OF 100 AN idx1, O RLY?
 				YA RLY, VISIBLE "distLookup:: " AN idx1
 				MEBBE BOTH SAEM 0 AN MOD OF idx1 AN 10
 					VISIBLE "distLookup:: " AN idx1
 			OIC
+		TLDR
 
 			IM IN YR coordsLoop2 UPPIN YR idx2 TIL BOTH SAEM idx2 AN BIGGR OF idx1 AN idx2
 
 				BTW create a 3tuple of indices for the two sets of coordinates, and the distance between them
 				I HAS A distanceNTuple ITZ A BUKKIT
 
-				distanceNTuple HAS A coords1 ITZ idx1
+				distanceNTuple HAS A SRS 0 ITZ idx1
 				I IZ STDIO'Z SCRIBBEL YR writeFile AN YR distanceNTuple'Z coords1 MKAY
 				I IZ STDIO'Z SCRIBBEL YR writeFile AN YR "," MKAY
 
-				distanceNTuple HAS A coords2 ITZ idx2
+				distanceNTuple HAS A SRS 1 ITZ idx2
 				I IZ STDIO'Z SCRIBBEL YR writeFile AN YR distanceNTuple'Z coords2 MKAY
 				I IZ STDIO'Z SCRIBBEL YR writeFile AN YR "," MKAY
 
 				BTW calculate distance between coordinates and record the result
-				distanceNTuple HAS A distance ITZ I IZ MEASURIN YR idx1 AN YR idx2 MKAY
-				I IZ STDIO'Z SCRIBBEL YR writeFile AN YR distanceNTuple'Z distance MKAY
+				distanceNTuple HAS A SRS 2 ITZ I IZ MEASURIN YR idx1 AN YR idx2 MKAY
+				I IZ STDIO'Z SCRIBBEL YR writeFile AN YR distanceNTuple'Z SRS 2 MKAY
 				I IZ STDIO'Z SCRIBBEL YR writeFile AN YR ":)" MKAY
 
 				BTW Add the 3tuple to the lookup
@@ -348,7 +333,8 @@ BOTH OF calculateDistanceLookup AN sortDistanceLookup, O RLY?
 	MEBBE sortDistanceLookup
 		BTW Read cached values instead
 		VISIBLE "Reading unsorted distance lookup"
-		I IZ READ_DISTANCE_CSV YR FILENAME MKAY
+		I HAS A unsortedDistYarn ITZ I IZ READ_FILE YR FILENAME MKAY
+		distanceLookup R I IZ READIN_CSV YR unsortedDistYarn AN YR bigNumber MKAY
 OIC
 
 VISIBLE "... table complete."
@@ -385,12 +371,14 @@ HOW IZ I REMOVIN YR b AN YR idx
 	b'Z SIZE R DIFF OF b'Z SIZE AN 1
 IF U SAY SO
 
+
+
 HOW IZ I ALL_SAEM YR b
 	BTW For a BUKKIT Of NUMBRz (or YARNZ, I suppose) returns WIN if all values are the same
 	I HAS A item_0 ITZ b'Z SRS 0
 	IM IN YR elementLoop UPPIN YR idx TIL BOTH SAEM idx AN b'Z SIZE
 		I HAS A item ITZ b'Z SRS idx
-		DIFFRINT item_0'Z distance AN item'Z distance, O RLY?
+		DIFFRINT item_0'Z SRS 2 AN item'Z SRS 2, O RLY?
 			YA RLY, FOUND YR FAIL
 		OIC
 	IM OUTTA YR elementLoop
@@ -448,7 +436,7 @@ HOW IZ I SORT_INTO_BUKKITZ YR outerBukkit
 	BTW loop through each element in the outer bukkit and assign to the inner bukkitz
 	IM IN YR elementLoop UPPIN YR elementIdx TIL BOTH SAEM elementIdx AN loopMax
 		I HAS A tuple ITZ outerBukkit'Z SRS elementIdx
-		I HAS A valueToBeSorted ITZ tuple'Z distance
+		I HAS A valueToBeSorted ITZ tuple'Z SRS 2
 		I HAS A assigned ITZ FAIL
 		IM IN YR bukkitLoop UPPIN YR bukkitIdx TIL BOTH SAEM assigned AN WIN
 			BOTH SAEM bukkitIdx AN numbrOfBukkitz, O RLY?
@@ -524,17 +512,17 @@ sortDistanceLookup, O RLY?
 		OIC
 		IM IN YR elementLoop UPPIN YR idx TIL BOTH SAEM idx AN distanceLookup'Z SIZE
 			I HAS A distanceNTuple ITZ distanceLookup'Z SRS idx
-			I IZ STDIO'Z SCRIBBEL YR writeFile AN YR distanceNTuple'Z coords1  MKAY
+			I IZ STDIO'Z SCRIBBEL YR writeFile AN YR distanceNTuple'Z SRS 0  MKAY
 			I IZ STDIO'Z SCRIBBEL YR writeFile AN YR "," MKAY
-			I IZ STDIO'Z SCRIBBEL YR writeFile AN YR distanceNTuple'Z coords2  MKAY
-			I IZ STDIO'Z SCRIBBEL YR writeFile AN YR "," MKAY
-			I IZ STDIO'Z SCRIBBEL YR writeFile AN YR distanceNTuple'Z distance MKAY
+			I IZ STDIO'Z SCRIBBEL YR writeFile AN YR distanceNTuple'Z SRS 1  MKAY
 			I IZ STDIO'Z SCRIBBEL YR writeFile AN YR ":)" MKAY
+			BTW now we've sorted, don't need to keep the distances. That'll save a bit of memory.
 		IM OUTTA YR elementLoop
 		I IZ STDIO'Z CLOSE YR writeFile MKAY
 	NO WAI
 		VISIBLE "Reading sorted distance lookup"
-		I IZ READ_DISTANCE_CSV YR sortedFilename MKAY
+		I HAS A sortedYarn ITZ I IZ READ_FILE YR sortedFilename MKAY
+		distanceLookup R I IZ READIN_CSV YR sortedYarn AN YR 1001 MKAY 
 
 OIC
 
@@ -547,21 +535,29 @@ TLDR
 I HAS A connectionCount ITZ 0
 
 VISIBLE "Pairing up the junction boxes..."
-IM IN YR distanceLookupLoop UPPIN YR idx TIL BOTH SAEM connectionCount AN DIFF OF target AN 1
-	BTW Print progress to console
+BTW IM IN YR distanceLookupLoop UPPIN YR idx TIL BOTH SAEM connectionCount AN DIFF OF target AN 1
+IM IN YR distanceLookupLoop UPPIN YR idx TIL BOTH SAEM idx AN target
+	BTW VISIBLE "Loop number:: " AN idx
+	OBTW Print progress to console
 	BOTH SAEM 100 AN BIGGR OF 100 AN connectionCount, O RLY?
 		YA RLY, VISIBLE "connections:: " AN connectionCount
 		MEBBE BOTH SAEM 0 AN MOD OF connectionCount AN 10
 			VISIBLE "connections:: " AN connectionCount
 	OIC
-	distanceLookup IZ SAEM_CIRCUITZ YR idx MKAY, O RLY?
+	TLDR
+	I HAS A row ITZ distanceLookup'Z SRS idx
+	I HAS A circuit1 ITZ I IZ GET_CIRCUIT YR row'Z SRS 0 MKAY
+	I HAS A circuit2 ITZ I IZ GET_CIRCUIT YR row'Z SRS 1 MKAY
+	BTW VISIBLE ":)Lookin at " AN row'Z SRS 0 AN "(" AN circuit1 AN ")" AN " AN " AN row'Z SRS 1 AN "(" AN circuit2 AN ")" 
+	I IZ SAEM_CIRCUITZ YR idx AN YR distanceLookup MKAY, O RLY?
 		YA RLY BTW In same circuit - don't connect
+			BTW VISIBLE row'Z SRS 0 AN " an " AN row'Z SRS 1 AN " r in the same circuit lol"
 		NO WAI
 			BTW Not in same circuit - connect
-			distanceLookup IZ KONNECTIN YR idx MKAY
+			I IZ KONNECTIN YR idx AN YR distanceLookup MKAY
 			I HAS A lookup_item ITZ distanceLookup'Z SRS idx
-			I HAS A coords1 ITZ KOORDINATEZ'Z SRS lookup_item'Z coords1
-			I HAS A coords2 ITZ KOORDINATEZ'Z SRS lookup_item'Z coords2
+			I HAS A coords1 ITZ KOORDINATEZ'Z SRS lookup_item'Z SRS 0
+			I HAS A coords2 ITZ KOORDINATEZ'Z SRS lookup_item'Z SRS 1
 			BTW Check for success, and increase connectionCount
 			O RLY?
 				YA RLY, connectionCount R SUM OF connectionCount AN 1
@@ -584,13 +580,23 @@ IM IN YR countLoop UPPIN YR idx TIL BOTH SAEM idx AN SUM OF KOORDINATEZ'Z CIRCUI
 	count HAS A SRS idx ITZ 0
 IM OUTTA YR countLoop
 
-I HAS A lookup ITZ KOORDINATEZ
 IM IN YR coordsLoop UPPIN YR idx TIL BOTH SAEM idx AN KOORDINATEZ'Z SIZE
 	BTW Find out which circuit the KOORDINATEZ item is in, and increase that count by 1
 	I HAS A item ITZ KOORDINATEZ'Z SRS idx
 	I HAS A circuit_id ITZ item'Z circuit
 	count'Z SRS circuit_id R SUM OF count'Z SRS circuit_id AN 1
 IM OUTTA YR coordsLoop
+
+
+VISIBLE "Counts:: "
+IM IN YR countLoop UPPIN YR idx TIL BOTH SAEM idx AN SUM OF KOORDINATEZ'Z CIRCUIT_MAX AN 1
+	BOTH SAEM count'Z SRS idx AN 0, O RLY?
+		YA RLY
+		NO WAI
+			VISIBLE idx AN ":: " AN count'Z SRS idx
+	OIC
+IM OUTTA YR countLoop
+VISIBLE "end counts"
 
 I HAS A largestCircuitSize ITZ 0
 I HAS A secondLargestCircuitSize ITZ 0
@@ -599,23 +605,20 @@ I HAS A thirdLargestCircuitSize ITZ 0
 IM IN YR countLoop UPPIN YR idx TIL BOTH SAEM idx AN SUM OF KOORDINATEZ'Z CIRCUIT_MAX AN 1
 DIFFRINT idx AN 0, O RLY?
 	YA RLY, DIFFRINT count'Z SRS idx AN 0, O RLY?
-		YA RLY
-			DIFFRINT largestCircuitSize AN BIGGR OF largestCircuitSize AN count'Z SRS idx, O RLY?
-				YA RLY
-					thirdLargestCircuitSize R secondLargestCircuitSize
-					secondLargestCircuitSize R largestCircuitSize
-					largestCircuitSize R count'Z SRS idx
-				MEBBE DIFFRINT secondLargestCircuitSize AN BIGGR OF secondLargestCircuitSize AN count'Z SRS idx
-					thirdLargestCircuitSize R secondLargestCircuitSize
-					secondLargestCircuitSize R largestCircuitSize
-				MEBBE DIFFRINT thirdLargestCircuitSize AN BIGGR OF thirdLargestCircuitSize AN count'Z SRS idx
-					thirdLargestCircuitSize R count'Z SRS idx
-			OIC
+		YA RLY, DIFFRINT largestCircuitSize AN BIGGR OF largestCircuitSize AN count'Z SRS idx, O RLY?
+			YA RLY
+				thirdLargestCircuitSize R secondLargestCircuitSize
+				secondLargestCircuitSize R largestCircuitSize
+				largestCircuitSize R count'Z SRS idx
+			MEBBE DIFFRINT secondLargestCircuitSize AN BIGGR OF secondLargestCircuitSize AN count'Z SRS idx
+				thirdLargestCircuitSize R secondLargestCircuitSize
+				secondLargestCircuitSize R largestCircuitSize
+			MEBBE DIFFRINT thirdLargestCircuitSize AN BIGGR OF thirdLargestCircuitSize AN count'Z SRS idx
+				thirdLargestCircuitSize R count'Z SRS idx
+		OIC
 	OIC
 OIC
 IM OUTTA YR countLoop
-
-
 
 VISIBLE "... finished computing."
 VISIBLE largestCircuitSize

@@ -5,8 +5,7 @@ CAN HAS STRING?
 	BTW Open file
 	VISIBLE "Attempting to read file..."
 	I HAS A readFile ITZ I IZ STDIO'Z OPEN YR "NOMNOMZ/11" AN YR "r" MKAY
-	I IZ STDIO'Z DIAF YR readFile MKAY
-	O RLY?
+	I IZ STDIO'Z DIAF YR readFile MKAY, O RLY?
 		YA RLY, VISIBLE "Failed to open file for reading"
 		NO WAI, VISIBLE "Successfully opened the file for reading"
 	OIC
@@ -60,21 +59,17 @@ CAN HAS STRING?
         FOUND YR output
     IF U SAY SO
 
-    HOW IZ I printArrayofPrimitives YR bukkit
-		IM IN YR printLoop UPPIN YR idx TIL BOTH SAEM idx AN bukkit'Z SIZE
-			VISIBLE idx AN ":: " AN bukkit'Z SRS idx
-		IM OUTTA YR printLoop
-	IF U SAY SO
-
     I HAS A LINEZ ITZ I IZ READIN YR contents AN YR ":)" MKAY
     I HAS A DEVICES_DICT ITZ A BUKKIT
-    I HAS A PATH_COUNT ITZ 0
+    I HAS A PATH_COUNT ITZ 0    BTW Part 1
+    I HAS A PATH_COUNT2 ITZ 0   BTW Part 2
 
     IM IN YR lineLoop UPPIN YR lineNum TIL BOTH SAEM lineNum AN LINEZ'Z SIZE
         VISIBLE lineNum AN " of " AN LINEZ'Z SIZE
         I HAS A parsedByColon ITZ I IZ READIN YR LINEZ'Z SRS lineNum AN YR "::" MKAY
         I HAS A outputsBukkit ITZ I IZ READIN YR parsedByColon'Z SRS 1 AN YR " " MKAY
         DEVICES_DICT HAS A SRS parsedByColon'Z SRS 0 ITZ outputsBukkit
+        DEVICES_DICT HAS A VISITED ITZ FAIL
     IM OUTTA YR lineLoop
 
     HOW IZ I countPaths YR deviceName
@@ -87,10 +82,28 @@ CAN HAS STRING?
                     I IZ countPaths YR dictOfOutputs'Z SRS outputNum MKAY
                 IM OUTTA YR outputLoop
         OIC
-
     IF U SAY SO
 
     I IZ countPaths YR "you" MKAY
-    VISIBLE PATH_COUNT
+    VISIBLE "Solution part 1:: " AN PATH_COUNT
+
+    HOW IZ I countPaths2 YR deviceName AN YR visited_dac AN YR visited_fft
+        BOTH SAEM deviceName AN "out", O RLY?
+            YA RLY
+                BOTH OF visited_dac AN visited_fft, O RLY?
+                    YA RLY, PATH_COUNT2 R SUM OF PATH_COUNT2 AN 1
+                OIC
+            NO WAI
+                visited_dac R WON OF visited_dac AN BOTH SAEM deviceName AN "dac"
+                visited_fft R WON OF visited_fft AN BOTH SAEM deviceName AN "fft"
+                I HAS A dictOfOutputs ITZ DEVICES_DICT'Z SRS deviceName
+                dictOfOutputs'Z VISITED R WIN
+                IM IN YR outputLoop UPPIN YR outputNum TIL BOTH SAEM outputNum AN dictOfOutputs'Z SIZE
+                    I IZ countPaths2 YR dictOfOutputs'Z SRS outputNum AN YR visited_dac AN YR visited_fft MKAY
+                IM OUTTA YR outputLoop
+        OIC
+    IF U SAY SO
+    I IZ countPaths2 YR "svr" AN YR FAIL AN YR FAIL MKAY
+    VISIBLE "Solution part 2:: " AN PATH_COUNT2
 
 KTHXBYE

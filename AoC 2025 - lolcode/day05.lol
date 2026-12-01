@@ -162,5 +162,23 @@ CAN HAS STRING?
         OIC
     IM OUTTA YR nomzLoop
 
-    VISIBLE "Solution:: " AN countFreshNomz
+    VISIBLE "Solution (part 1):: " AN countFreshNomz
+
+    OBTW
+    Part 2:: Count how many numbers fall within the ranges
+    My strategy:: Merge each range in by checking if the min/max
+    falls within the range of another range. Might
+    need to merge existing ranges.
+    TLDR
+
+    I HAS A newRangeCollection ITZ A BUKKIT
+    newRangeCollection HAS A SIZE ITZ 0
+
+    HOW IZ I ADD_RANGE YR RANGE
+        BOTH SAEM 0 AN newRangeCollection'Z SRS SIZE, O RLY?
+            YA RLY,
+                BTW ADD RANGE
+                
+        OIC
+    IF U SAY SO
 KTHXBYE

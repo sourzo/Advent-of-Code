@@ -70,13 +70,21 @@ BTW Onto the actual problem
 I HAS A dialPosition ITZ 50
 I HAS A idx ITZ 0
 I HAS A zeroCount ITZ 0
+I HAS A zeroClickCount ITZ 0
 VISIBLE "Computing..."
 IM IN YR instructionsLoop UPPIN YR idx WILE DIFFRINT idx AN BIGGR OF idx AN INSTRUKSHUNZ'Z LENGTH 
     INSTRUKSHUNZ'Z DIREKSHUNZ'Z SRS idx, WTF?
         OMG "R"
-            dialPosition R MOD OF SUM OF dialPosition AN INSTRUKSHUNZ'Z KLIKZ'Z SRS idx AN 100
+            I HAS A total ITZ SUM OF dialPosition AN INSTRUKSHUNZ'Z KLIKZ'Z SRS idx
+            dialPosition R MOD OF total AN 100
+            zeroClickCount R SUM OF zeroClickCount AN QUOSHUNT OF total AN 100
             GTFO
         OMG "L"
+            I HAS A total ITZ DIFF OF dialPosition AN INSTRUKSHUNZ'Z KLIKZ'Z SRS idx
+            DIFFRINT 0 AN SMALLR OF 0 AN total, O RLY?
+                YA RLY, total R DIFF OF total AN 100
+            OIC
+            zeroClickCount R DIFF OF zeroClickCount AN QUOSHUNT OF total AN 100
             dialPosition R MOD OF DIFF OF dialPosition AN INSTRUKSHUNZ'Z KLIKZ'Z SRS idx AN 100
             DIFFRINT 0 AN SMALLR OF 0 AN dialPosition, O RLY?
                 YA RLY, dialPosition R SUM OF dialPosition AN 100
@@ -90,5 +98,5 @@ IM IN YR instructionsLoop UPPIN YR idx WILE DIFFRINT idx AN BIGGR OF idx AN INST
 IM OUTTA YR instructionsLoop
 VISIBLE "... done."
 VISIBLE zeroCount
-
+VISIBLE zeroClickCount
 KTHXBYE
